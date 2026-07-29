@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Luyện Bộ Thủ HSK1–5 – Stroke + Quiz</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net"/>
+<script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+<style>
+  :root{
+    --bg:#0b1220; --panel:#121a2a; --muted:#93a1c6; --accent:#16a34a; --accent2:#2563eb; --warn:#eab308; --error:#ef4444;
+    --card:#0f1627; --border:#1f2a44; --text:#e8eeff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family: ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial}
+  .wrap{max-width:1200px;margin:18px auto;padding:0 16px}
+  header{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}
+  h1{font-size:22px;margin:0;font-weight:700;letter-spacing:.2px}
+  .hint{font-size:12px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:320px 1fr;gap:16px}
+  @media (max-width: 900px){.grid{grid-template-columns:1fr}} 
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;box-shadow:0 10px 20px rgba(0,0,0,.2)}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  select, input, button{background:#0e1424;border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 12px;font-size:14px}
+  button{cursor:pointer}
+  button.primary{background:linear-gradient(180deg, #1a9a4a, #11833c);border:none}
+  button.ghost{background:transparent;border:1px dashed var(--border)}
+  button.warn{background:#1a1624;border-color:#5b233b}
+  .pill{display:inline-flex;align-items:center;gap:8px;background:#0d1a33;border:1px solid #10254d;border-radius:999px;padding:6px 10px;font-size:13px}
+  .pill small{color:var(--muted)}
+  .list{display:grid;grid-template-columns:1fr;gap:8px;max-height:62vh;overflow:auto;padding-right:4px}
+  .rad-item{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:12px;padding:10px;cursor:pointer}
+  .rad-item:hover{background:rgba(255,255,255,.05)}
+  .rad-glyph{font-size:24px;background:#0d1426;border:1px solid #1e2a4d;width:42px;height:42px;border-radius:10px;display:grid;place-items:center}
+  .muted{color:var(--muted)}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .canvas{width:100%;height:280px;border:1px dashed var(--border);border-radius:14px;display:grid;place-items:center;background:#0c1428}
+  #writer{width:260px;height:260px}
+  .char-big{font-size:38px;display:inline-block}
+  .kbd{font-family:ui-monospace, Menlo, Consolas, monospace;background:#121a2a;border:1px solid var(--border);padding:1px 6px;border-radius:6px;color:#b7c2e3}
+  .choices{display:grid;grid-template-columns:repeat(4, minmax(0,1fr));gap:10px}
+  .choice{font-size:28px;padding:14px;border-radius:12px;text-align:center;border:1px solid var(--border);background:#0e1424;cursor:pointer}
+  .choice.correct{outline:2px solid #1e9e50}
+  .choice.wrong{outline:2px solid #b91c1c}
+  .stat{display:flex;gap:12px;align-items:center}
+  .stat .n{font-weight:700}
+  .badge{display:inline-block;padding:4px 8px;border:1px solid var(--border);border-radius:8px;background:#0e1729;font-size:12px}
+  .footer{font-size:12px;color:var(--muted);line-height:1.5}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap}
+  .examples{display:flex;flex-wrap:wrap;gap:8px}
+  .ex{padding:4px 8px;border:1px solid var(--border);border-radius:8px;background:#0e1729;cursor:pointer}
+  .ex.active{outline:2px solid var(--accent2)}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Trang Luyện Bộ Thủ (HSK1–5) – Stroke Animation + Quiz</h1>
+        <div class="hint">Học bộ thủ thường gặp theo cấp HSK, xem thứ tự nét (animation), tập viết, và làm bài tập nhận dạng “Chữ nào có bộ …?”.</div>
+      </div>
+      <div class="row">
+        <label class="pill">HSK
+          <select id="levelSel">
+            <option value="0">Tất cả</option>
+            <option value="1">HSK 1</option>
+            <option value="2">HSK 2</option>
+            <option value="3">HSK 3</option>
+            <option value="4">HSK 4</option>
+            <option value="5">HSK 5</option>
+          </select>
+        </label>
+        <input id="searchBox" placeholder="Tìm: bộ/ý nghĩa/ví dụ… (vd: 水, nước, 说)" />
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- SIDEBAR: RADICALS LIST -->
+      <div class="card">
+        <div class="row" style="margin-bottom:10px">
+          <span class="badge">Mẹo: mở bằng Safari/Chrome nếu Zalo không chạy script</span>
+        </div>
+        <div id="radList" class="list"></div>
+      </div>
+
+      <!-- MAIN: WRITER + QUIZZES -->
+      <div class="card" id="mainCard">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <div class="row">
+            <div class="pill"><span>Radical:</span> <b id="radGlyph" style="font-size:18px;margin-left:6px">—</b></div>
+            <div class="pill"><small>Ý nghĩa</small> <b id="radMean" style="margin-left:6px">—</b></div>
+            <div class="pill"><small>HSK</small> <b id="radHSK" style="margin-left:6px">—</b></div>
+          </div>
+          <div class="row">
+            <button class="ghost" id="prevBtn">◀ Ví dụ trước</button>
+            <button class="ghost" id="nextBtn">Ví dụ sau ▶</button>
+          </div>
+        </div>
+
+        <div class="split">
+          <!-- Left: HanziWriter -->
+          <div>
+            <div class="canvas"><div id="writer"></div></div>
+            <div class="toolbar" style="margin-top:10px">
+              <button class="primary" id="playOnce">▶ Xem nét (1 lần)</button>
+              <button id="loop">⟲ Lặp animation</button>
+              <button id="stopLoop">⏹ Dừng</button>
+              <button id="startQuiz">✍️ Tập viết (quiz)</button>
+              <button id="resetQuiz">↺ Reset</button>
+            </div>
+            <div class="hint" id="status" style="margin-top:6px">Chọn một bộ thủ bên trái để bắt đầu.</div>
+          </div>
+
+          <!-- Right: examples + recog quiz -->
+          <div>
+            <div style="margin-bottom:8px"><b>Chữ ví dụ chứa bộ này</b> <span class="muted">(chạm để xem nét)</span></div>
+            <div id="examples" class="examples"></div>
+
+            <hr style="border-color:var(--border);opacity:.4;margin:12px 0"/>
+
+            <div style="margin-bottom:6px"><b>Bài tập nhận dạng</b> <span class="muted">— Chữ nào có bộ <span id="qRad">…</span>?</span></div>
+            <div id="choices" class="choices" style="margin-bottom:10px"></div>
+            <div class="row" style="justify-content:space-between">
+              <div class="stat">
+                <span class="badge">Đúng: <span class="n" id="nRight">0</span></span>
+                <span class="badge">Sai: <span class="n" id="nWrong">0</span></span>
+                <span class="badge">Tỉ lệ: <span class="n" id="acc">0%</span></span>
+              </div>
+              <div class="row">
+                <button id="newQ">Câu mới</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="footer" style="margin-top:14px" id="tips">
+      <b>Hướng dẫn nhanh:</b> 1) Bấm một bộ thủ ở cột trái → xem nghĩa & cấp HSK. 2) Bấm một “chữ ví dụ” → khung bên trái hiển thị thứ tự nét và cho bạn <span class="kbd">✍️ Tập viết</span>. 3) Làm bài tập nhận dạng ở dưới. Nếu mở trong Zalo không chạy: lưu tệp này và mở bằng Safari/Chrome trên iPhone.
+    </div>
+  </div>
+
+<script>
+// ====== DATA: Bộ thủ thông dụng + ví dụ (HSK1–5) ======
+// Lưu ý: baseChar là chữ dùng để xem nét mặc định (có/hoặc liên quan tới bộ),
+// examples là các chữ chứa bộ để luyện nhận dạng & xem nét.
+const RADICALS = [
+  {glyph:'亻', name:'người', hsk:1, baseChar:'你', examples:['你','他','们','住','做','伙']},
+  {glyph:'人', name:'người', hsk:1, baseChar:'人', examples:['人','从','众','今','会']},
+  {glyph:'女', name:'nữ, phụ nữ', hsk:1, baseChar:'好', examples:['女','妈','好','姐','妹','姓']},
+  {glyph:'子', name:'con, trẻ', hsk:2, baseChar:'子', examples:['子','字','孩','孙','孔']},
+  {glyph:'宀', name:'mái nhà', hsk:2, baseChar:'家', examples:['家','安','室','客','宿']},
+  {glyph:'口', name:'miệng', hsk:1, baseChar:'口', examples:['口','吃','喝','叫','唱','味']},
+  {glyph:'扌', name:'tay (biến thể 手)', hsk:1, baseChar:'打', examples:['打','找','把','拿','换','提']},
+  {glyph:'⻊', name:'chân/bước (足)', hsk:2, baseChar:'足', examples:['跑','跳','路','跟','跨']},
+  {glyph:'忄', name:'tim, cảm xúc (心)', hsk:2, baseChar:'心', examples:['忙','怕','快','想','情','感']},
+  {glyph:'氵', name:'nước (水)', hsk:1, baseChar:'水', examples:['河','海','酒','洗','湖','游']},
+  {glyph:'灬', name:'lửa (火)', hsk:1, baseChar:'火', examples:['热','烧','然','炒','灯']},
+  {glyph:'木', name:'gỗ, cây', hsk:1, baseChar:'木', examples:['木','林','森','树','杯','桌','椅']},
+  {glyph:'艹', name:'cỏ, thực vật', hsk:2, baseChar:'花', examples:['花','草','茶','菜','药','蓝']},
+  {glyph:'虫', name:'côn trùng', hsk:3, baseChar:'虫', examples:['虫','蚊','蚁','蛇','蜗','蝴']},
+  {glyph:'牜', name:'trâu/bò (牛)', hsk:3, baseChar:'牛', examples:['牛','特','物','件','牧']},
+  {glyph:'犭', name:'chó, thú (犬)', hsk:1, baseChar:'狗', examples:['狗','狐','猫','猴','狼','猪']},
+  {glyph:'马', name:'ngựa', hsk:2, baseChar:'马', examples:['马','骑','驾','驶','驴']},
+  {glyph:'鱼', name:'cá', hsk:3, baseChar:'鱼', examples:['鱼','鲜','鲤','鲸','鲨']},
+  {glyph:'鸟', name:'chim', hsk:3, baseChar:'鸟', examples:['鸟','鸭','鸡','鸽','鹅']},
+  {glyph:'刂', name:'dao (刀)', hsk:2, baseChar:'到', examples:['到','刻','别','分','切']},
+  {glyph:'纟', name:'tơ (丝/糸)', hsk:2, baseChar:'丝', examples:['丝','线','级','红','结','组']},
+  {glyph:'讠', name:'lời nói (言)', hsk:1, baseChar:'说', examples:['说','语','话','讲','记','诉']},
+  {glyph:'辶', name:'đi, chuyển động', hsk:2, baseChar:'近', examples:['近','远','还','这','过','连']},
+  {glyph:'走', name:'đi/bước', hsk:2, baseChar:'走', examples:['走','起','越','赶']},
+  {glyph:'阝左', name:'gò đồi (阜 - bên trái)', hsk:3, baseChar:'院', examples:['院','际','陈','陆','阶','附']},
+  {glyph:'阝右', name:'thành/khu (邑 - bên phải)', hsk:2, baseChar:'部', examples:['部','都','那','邮','邦']},
+  {glyph:'广', name:'nhà/công trình', hsk:3, baseChar:'店', examples:['店','库','庙','广','庭']},
+  {glyph:'尸', name:'nhà/mái (hình xác)', hsk:4, baseChar:'局', examples:['局','层','展','尾']},
+  {glyph:'日', name:'mặt trời, ngày', hsk:1, baseChar:'日', examples:['日','时','早','晚','明','晒','晒']},
+  {glyph:'月', name:'thịt/cơ thể', hsk:1, baseChar:'月', examples:['月','肚','腿','脑','脸','胸']},
+  {glyph:'亠', name:'nắp/đầu', hsk:4, baseChar:'交', examples:['交','京','高','亡']},
+  {glyph:'冫', name:'băng/lạnh', hsk:2, baseChar:'冷', examples:['冷','冻','决','况']},
+  {glyph:'雨', name:'mưa/khí tượng', hsk:2, baseChar:'雨', examples:['雨','雪','雷','雾','云']},
+  {glyph:'石', name:'đá', hsk:3, baseChar:'石', examples:['石','破','硬','砂','磁']},
+  {glyph:'王', name:'ngọc (王/玉)', hsk:2, baseChar:'王', examples:['王','现','理','班','珍','球']},
+  {glyph:'钅', name:'kim loại (金)', hsk:2, baseChar:'钱', examples:['钱','铁','银','铜','钥']},
+  {glyph:'土', name:'đất', hsk:1, baseChar:'土', examples:['土','地','坐','城','场']},
+  {glyph:'禾', name:'lúa/ngũ cốc', hsk:3, baseChar:'和', examples:['和','科','移','程','税','租']},
+  {glyph:'米', name:'gạo/hạt', hsk:2, baseChar:'米', examples:['米','粉','糖','粮','糊']},
+  {glyph:'饣', name:'ăn/thực phẩm (食)', hsk:1, baseChar:'饭', examples:['饭','饮','饿','馆','餐']},
+  {glyph:'衤', name:'y phục (衣)', hsk:2, baseChar:'衣', examples:['衣','裤','裙','袖','被']},
+  {glyph:'门', name:'cửa', hsk:1, baseChar:'门', examples:['门','问','间','闻','闭','开']},
+  {glyph:'车', name:'xe cộ', hsk:2, baseChar:'车', examples:['车','转','轻','轨','辆','连']},
+  {glyph:'力', name:'sức lực', hsk:1, baseChar:'力', examples:['力','功','加','助','努']},
+  {glyph:'贝', name:'vỏ/tiền của', hsk:2, baseChar:'贝', examples:['贝','财','贸','购','赚','贵']},
+  {glyph:'目', name:'mắt', hsk:1, baseChar:'目', examples:['目','眼','盯','看','相']},
+  {glyph:'见', name:'nhìn thấy', hsk:1, baseChar:'见', examples:['见','现','观','觉']},
+  {glyph:'彳', name:'bước ngắn', hsk:3, baseChar:'往', examples:['很','往','待','律']},
+  {glyph:'⺮', name:'tre (竹)', hsk:2, baseChar:'笑', examples:['笑','笔','第','等']},
+  {glyph:'弓', name:'cung', hsk:3, baseChar:'弓', examples:['弓','引','张','强']},
+  {glyph:'矢', name:'mũi tên', hsk:4, baseChar:'知', examples:['知','短','矮','矫']},
+  {glyph:'穴', name:'hang, lỗ', hsk:4, baseChar:'空', examples:['空','穿','窄','窗','突']}
+];
+
+// ====== UI RENDER ======
+const $ = sel => document.querySelector(sel);
+const radListEl = $('#radList');
+const examplesEl = $('#examples');
+const choicesEl = $('#choices');
+const levelSel = $('#levelSel');
+const searchBox = $('#searchBox');
+const statusEl = $('#status');
+const radGlyphEl = $('#radGlyph');
+const radMeanEl = $('#radMean');
+const radHSKEl = $('#radHSK');
+const qRadEl = $('#qRad');
+const nRightEl = $('#nRight');
+const nWrongEl = $('#nWrong');
+const accEl = $('#acc');
+const prevBtn = $('#prevBtn');
+const nextBtn = $('#nextBtn');
+
+let currentRad = null;
+let currentExampleIndex = 0;
+let writer = null;
+let loopTimer = null;
+let stats = {right:0, wrong:0};
+
+function filteredRadicals(){
+  const lvl = +levelSel.value; // 0=all
+  const q = searchBox.value.trim();
+  return RADICALS.filter(r => (lvl===0 || r.hsk<=lvl) && (!q ||
+    r.glyph.includes(q) || r.name.toLowerCase().includes(q.toLowerCase()) ||
+    r.examples.some(ch => ch.includes(q))
+  ));
+}
+
+function renderList(){
+  const data = filteredRadicals();
+  radListEl.innerHTML = '';
+  data.forEach((r,i)=>{
+    const div = document.createElement('div');
+    div.className = 'rad-item';
+    div.innerHTML = `
+      <div class="rad-glyph">${r.glyph.replace('左','◁').replace('右','▷')}</div>
+      <div style="flex:1">
+        <div><b>${r.name}</b> <span class="muted">• HSK${r.hsk}</span></div>
+        <div class="muted" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">vd: ${r.examples.slice(0,6).join('、')}</div>
+      </div>
+      <div class="badge">Chọn</div>
+    `;
+    div.onclick = ()=> selectRadical(r);
+    radListEl.appendChild(div);
+  });
+}
+
+function selectRadical(rad){
+  currentRad = rad;
+  currentExampleIndex = 0;
+  radGlyphEl.textContent = rad.glyph;
+  radMeanEl.textContent = rad.name;
+  radHSKEl.textContent = 'HSK ' + rad.hsk;
+  qRadEl.textContent = rad.glyph;
+  renderExamples();
+  loadChar(rad.baseChar || rad.examples[0]);
+  newRecognizeQuestion();
+  status(`Đang học bộ ${rad.glyph} – bấm ▶ Xem nét hoặc ✍️ Tập viết`);
+}
+
+function renderExamples(){
+  examplesEl.innerHTML = '';
+  if(!currentRad) return;
+  currentRad.examples.forEach((ch,idx)=>{
+    const b = document.createElement('button');
+    b.className = 'ex' + (idx===currentExampleIndex? ' active':'');
+    b.textContent = ch;
+    b.onclick = ()=>{
+      currentExampleIndex = idx;
+      document.querySelectorAll('.ex').forEach(el=>el.classList.remove('active'));
+      b.classList.add('active');
+      loadChar(ch);
+    };
+    examplesEl.appendChild(b);
+  });
+}
+
+function loadChar(ch){
+  if(writer){ writer.setCharacter(ch); return; }
+  writer = HanziWriter.create('writer', ch, {
+    width: 260,
+    height: 260,
+    padding: 5,
+    strokeColor: '#7fb4ff',
+    radicalColor: '#22d3ee',
+    highlightOnComplete: true,
+    showCharacter: false,
+    showOutline: true,
+  });
+}
+
+function playOnce(){
+  if(!writer) return; 
+  writer.showCharacter();
+  writer.animateCharacter();
+}
+
+function loop(){
+  if(!writer) return; 
+  clearLoop();
+  const run = () => writer.animateCharacter({onComplete:()=>{loopTimer = setTimeout(run, 500);}});
+  writer.showCharacter();
+  run();
+}
+
+function clearLoop(){ if(loopTimer){ clearTimeout(loopTimer); loopTimer=null; } }
+
+function startQuiz(){
+  if(!writer) return;
+  clearLoop();
+  try{
+    writer.hideCharacter();
+    writer.quiz({
+      showHintAfterMisses: 1,
+      onComplete: (summary)=>{
+        status('Hoàn thành! Điểm: ' + Math.round(summary.accuracy*100) + '%');
+      },
+      onMistake: ()=> status('Sai nét, thử lại…'),
+      onCorrectStroke: ()=> status('Tốt lắm, tiếp tục!')
+    });
+  }catch(e){
+    status('Không vào được chế độ Quiz. Thử lại hoặc đổi ký tự ví dụ.');
+  }
+}
+
+function resetQuiz(){ if(writer){ try{ writer.cancelQuiz(); writer.showCharacter(); }catch(e){} } }
+
+function status(msg){ statusEl.textContent = msg; }
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+
+function pick(arr, n){ const cp=[...arr]; shuffle(cp); return cp.slice(0,n); }
+
+function newRecognizeQuestion(){
+  if(!currentRad){ choicesEl.innerHTML=''; return; }
+  // correct from currentRad examples; decoys from others
+  const correct = currentRad.examples[Math.floor(Math.random()*currentRad.examples.length)];
+  const othersPool = RADICALS.filter(r=>r!==currentRad).flatMap(r=>r.examples);
+  const decoys = pick(othersPool.filter(ch=>!currentRad.examples.includes(ch) && ch!==correct), 3);
+  const choices = shuffle([correct, ...decoys]);
+  choicesEl.innerHTML = '';
+  choices.forEach(ch=>{
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.textContent = ch;
+    btn.onclick = ()=>{
+      // correct if char belongs to currentRad examples
+      const isCorrect = currentRad.examples.includes(ch);
+      btn.classList.add(isCorrect? 'correct':'wrong');
+      if(isCorrect){ stats.right++; status('✅ Chính xác! "' + ch + '" có bộ ' + currentRad.glyph); }
+      else { stats.wrong++; status('❌ Chưa đúng. Hãy quan sát nét & thử câu khác.'); }
+      updateStats();
+    };
+    choicesEl.appendChild(btn);
+  });
+}
+
+function updateStats(){
+  nRightEl.textContent = stats.right;
+  nWrongEl.textContent = stats.wrong;
+  const total = stats.right + stats.wrong; 
+  accEl.textContent = total? Math.round((stats.right/total)*100) + '%' : '0%';
+}
+
+$('#playOnce').onclick = playOnce;
+$('#loop').onclick = loop;
+$('#stopLoop').onclick = ()=>{ clearLoop(); status('Đã dừng lặp.'); };
+$('#startQuiz').onclick = startQuiz;
+$('#resetQuiz').onclick = ()=>{ resetQuiz(); status('Đã reset Quiz.'); };
+$('#newQ').onclick = newRecognizeQuestion;
+prevBtn.onclick = ()=>{
+  if(!currentRad) return;
+  currentExampleIndex = (currentExampleIndex - 1 + currentRad.examples.length) % currentRad.examples.length;
+  renderExamples();
+  loadChar(currentRad.examples[currentExampleIndex]);
+};
+nextBtn.onclick = ()=>{
+  if(!currentRad) return;
+  currentExampleIndex = (currentExampleIndex + 1) % currentRad.examples.length;
+  renderExamples();
+  loadChar(currentRad.examples[currentExampleIndex]);
+};
+
+levelSel.onchange = ()=>{ renderList(); };
+searchBox.oninput = ()=>{ renderList(); };
+
+// Init
+renderList();
+status('Chọn bộ thủ ở cột trái để bắt đầu.');
+
+// Network tip: if HanziWriter data CDN bị chặn, thông báo nhỏ
+setTimeout(()=>{
+  const testImg = new Image();
+  testImg.onload = ()=>{};
+  testImg.onerror = ()=>{
+    const tips = document.getElementById('tips');
+    tips.innerHTML += ' • <b>Lưu ý:</b> Nếu không thấy animation hiện, hãy đảm bảo có Internet hoặc mở bằng trình duyệt khác (Safari/Chrome).';
+  };
+  testImg.src = 'https://cdn.jsdelivr.net/hanzi-writer-data/0/0.json';
+}, 1500);
+</script>
+</body>
+</html>
